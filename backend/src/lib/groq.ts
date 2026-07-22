@@ -4,7 +4,7 @@ import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-config({ path: join(__dirname, '../.env') })
+config({ path: join(__dirname, '../../.env') })
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY
 })

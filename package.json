@@ -2,14 +2,18 @@
   "name": "3_jibun",
   "version": "1.0.0",
   "description": "Jibun is an AI coding companion that catches coding errors. Explains them without giving raw solutions but instead makes notes and gives documentations link, then verifies whether user has understood.",
-  "scripts": {
-    "Start":"node index.js"
-  },
   "repository": {
     "type": "git",
     "url": "git@github-not-account:ParthanahalliRehaan/3_Jibun.git"
   },
   "author": "Parthanahalli Rehaan",
   "license": "MIT",
-  "type": "module"
+  "type": "module",
+  "bin": {
+    "jibun": "./bin/jibun.js"
+  },
+  "scripts": {
+    "build": "cd backend && npx tsc && cd ../frontend && npm run build",
+    "postinstall": "cd backend && npm install && cd ../frontend && npm install && cd ../desktop && npm install"
+  }
 }
