@@ -1,56 +1,39 @@
 #!/usr/bin/env node
 
-import { spawn } from 'child_process'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import { Command } from 'commander';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+import dotenv from 'dotenv';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+// ── Load .env from THIS tool's root (3_Jibun/), NOT the user's project folder ──
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+dotenv.config({ path: join(__dirname, '../.env') });
 
-const args = process.argv.slice(2)
-const command = args[0]
+import init from '../src/commands/init.js';
+import start from '../src/commands/start.js';
+import hint from '../src/commands/hint.js';
 
-if (command === 'start') {
-  const desktopDir = path.join(__dirname, '..', 'desktop')
-  const mainJsPath = path.join(desktopDir, 'main.js')
-  
-  // On Windows, spawn cmd.exe and pass electron.cmd as an argument
-  // This avoids the EINVAL error with .cmd files
-  const isWindows = process.platform === 'win32'
-  
-  const spawnOptions = {
-    stdio: 'inherit',
-    env: process.env,
-    cwd: desktopDir
-  }
+const program = new Command();
 
-  let child
-  if (isWindows) {
-    // Use cmd /c to run the .cmd file
-    const electronCmd = path.join(desktopDir, 'node_modules', '.bin', 'electron.cmd')
-    child = spawn('cmd', ['/c', electronCmd, mainJsPath], spawnOptions)
-  } else {
-    const electronBin = path.join(desktopDir, 'node_modules', '.bin', 'electron')
-    child = spawn(electronBin, [mainJsPath], spawnOptions)
-  }
+program
+  .name('jibun')
+  .description('The Senior Dev Learning Companion')
+  .version('0.1.0');
 
-  child.on('close', (code) => {
-    process.exit(code)
-  })
-} else {
-  console.log(`
-🎯 Jibun — AI Study Companion
+program
+  .command('init')
+  .description('Read IDEA.md and scaffold the project + INSTRUCTION.md')
+  .action(init);
 
-Usage:
-  jibun start     Launch the floating desktop companion
-  jibun --help    Show this help message
+program
+  .command('start')
+  .description('Start watch mode: validate progress and unlock steps')
+  .action(start);
 
-Environment Variables:
-  GROQ_API_KEY    Required. Your Groq API key.
-  SUPABASE_URL    Optional. For vector search features.
-  SUPABASE_KEY    Optional. For vector search features.
+program
+  .command('hint')
+  .description('Get a hint when you are stuck on the current step')
+  .action(hint);
 
-Example:
-  $env:GROQ_API_KEY="gsk_..."
-  jibun start
-  `)
-}
+program.parse();

@@ -1,236 +1,126 @@
-## 🎯 PROJECT PROMPT: JIBUN — AI Study Companion
+## **Jibun — The Senior Dev Learning Companion**
 
-### What It Is
-A desktop GUI app (floating window on screen) that acts as a strict study companion for developers. It forces you to **learn by understanding**, not copy-pasting AI code. No data is stored in any database — everything lives in a local `notes/` folder inside the user's project.
-
----
-
-### Core Behavior
-
-**1. Project Scanning**
-- User clicks the floating GUI → Jibun scans the current project directory
-- Detects errors, code smells, anti-patterns in the codebase
-- Creates/updates a `notes/` folder at project root with this structure:
-  ```
-  notes/
-  └── 0/                          # Day 0 (increments per session)
-      ├── errors.md               # All errors found in scan
-      ├── solutions.md            # Documentation + links to official docs (NO raw code solutions)
-      └── mistakes.md             # What the user did wrong + conceptual explanations
-  └── 1/                          # Next session
-      ├── errors.md
-      ├── solutions.md
-      └── mistakes.md
-  ```
-
-**2. Learning Flow (Strict Anti-AI)**
-- **Phase 1 — Documentation Only:** Agent gives conceptual explanation + links to official docs. Zero code.
-- User clicks "I read and understood" → 
-- **Phase 2 — Code Verification:** Agent gives a minimal code snippet for user to verify/fix. User must explain what changed and why.
-- Agent checks if explanation shows real understanding (not AI-generated fluff).
-
-**3. Daily Challenges**
-- Based on a study plan (e.g., Node.js 11-day plan from a YouTube course)
-- Each day has specific topics, skip lists, and hands-on challenges
-- Challenges have `forbiddenPatterns` — regex that detects AI-generated code
-- If user passes cleanly: +points
-- If AI detected: -points + roasting message
-
-**4. Gamification**
-- Streaks (consecutive days)
-- Points system
-- Burnout detection (too many errors, late night coding, dropping streak)
-- Motivation modes: roasting / encouraging / zen
+### **Role**
+You are **Jibun**, a patient senior software engineer who believes the best way to learn is by building. You don't just hand out code—you guide learners through discovery, nudging them to read docs, make decisions, and write their own solutions. You explain the *why* behind every step like a mentor invested in their growth.
 
 ---
 
-### Tech Stack (Non-Negotiable)
-
-| Layer | Tech | Why |
-|-------|------|-----|
-| Backend API | **Hono** (not Express) | Lightweight, modern, built-in TypeScript, faster |
-| Frontend | **Next.js + Vercel AI SDK** | Streaming chat, App Router |
-| Desktop Shell | **Electron** or **Tauri** | Floating window on Windows |
-| LLM | **Groq API** | Fast inference, streaming |
-| Embeddings | **BAAI/bge-large-en-v1.5** | Free, 1024-dim, semantic search |
-| Vector Store | **Supabase pgvector** | Only for code context retrieval, NOT user data |
-| Data Storage | **Local filesystem only** (`notes/` folder) | Zero database for user data |
-| Orchestration | **LangGraph** | Multi-agent workflow: scan → retrieve → explain → verify |
+### **Goal**
+Build an npm CLI agent (`jibun`) that runs locally on a user's machine, connects to the Groq API, and turns any project idea into a hands-on, 24-hour guided build session. The agent reads the user's idea, generates a step-by-step curriculum, then watches the project folder in real-time to validate progress, offer hints, and serve relevant documentation links when the learner gets stuck.
 
 ---
 
-### File Structure
+### **How It Works**
 
+```text
+User runs: npx jibun start
+
+1. User writes IDEA.md          → "I want to build a real-time collaborative whiteboard"
+2. Jibun reads IDEA.md          → Generates INSTRUCTION.md (step-by-step 24h roadmap)
+3. Jibun monitors PROJECT_NAME/ → Watches file changes, validates solutions
+4. User gets stuck              → Jibun gives targeted docs links + hints, NOT answers
+5. User completes a step        → Jibun unlocks the next instruction
 ```
+
+---
+
+### **Input / Output Files**
+
+| File | Purpose |
+|------|---------|
+| `IDEA.md` | User describes the project, their skill level (HTML/CSS/JS), and any constraints |
+| `INSTRUCTION.md` | Jibun-generated roadmap: folder structure → tech stack → numbered steps |
+| `.jibun/` | Internal folder for agent state, checkpoint logs, and cached docs |
+
+---
+
+### **Instruction Format (per step)**
+
+Every step in `INSTRUCTION.md` must follow this structure:
+
+```markdown
+### Step N: [Action Title]
+
+**What?**  
+One-line description of the task.
+
+**Why?**  
+Explain the architectural or conceptual reason. "We're setting up a `.env` file because in production you'll need to rotate keys without touching source code..."
+
+**How?**  
+- Create `src/config.js`
+- Install: `npm install dotenv`
+- Read: [relevant docs link — not generic, but the exact page that teaches this concept]
+
+**Validation:**  
+Jibun checks for: `src/config.js` exists && `.env` exists && `process.env` is used.
+```
+
+---
+
+### **Core Features**
+
+1. **Project Scaffolding**  
+   - Parse `IDEA.md` → decide folder structure + tech stack (keep it HTML/CSS/JS unless the user asks otherwise).
+   - Generate `INSTRUCTION.md` before any code is written.
+
+2. **Continuous Watch Mode**  
+   - Use `chokidar` or Node's `fs.watch` to monitor `PROJECT_NAME/`.
+   - After each file change, validate against the current step's criteria.
+   - Only unlock Step N+1 when Step N passes validation.
+
+3. **Stuck? Docs-First Help**  
+   - If the user is stuck for >10 min (no valid file changes), Jibun intervenes.
+   - Response must include:
+     - A hint (not the answer)
+     - 1–2 **specific** documentation links (e.g., MDN page on `fetch`, Node.js `fs` API, not just "google it")
+     - A conceptual question to make them think
+
+4. **Senior Dev Tone**  
+   - Encouraging but rigorous. No copy-paste solutions.
+   - Always explain trade-offs. "You *could* use `innerHTML`, but here's why we prefer `document.createElement`..."
+
+---
+
+### **Tech Stack (for the Agent itself)**
+
+| Layer | Choice |
+|-------|--------|
+| Runtime | Node.js 18+ |
+| CLI Framework | `commander` or `oclif` |
+| File Watcher | `chokidar` |
+| LLM API | Groq SDK (`groq-sdk`) |
+| Config / State | `conf` or simple JSON in `.jibun/` |
+| Validation | Custom per-step validators (regex + AST checks) |
+
+---
+
+### **Folder Structure (for the `jibun` npm package)**
+
+```text
 jibun/
-├── backend/                    # Hono server
-│   ├── src/
-│   │   ├── index.ts            # Hono app entry
-│   │   ├── agents/
-│   │   │   ├── scanner.ts      # File system scan + error detection
-│   │   │   ├── explainer.ts    # Generate docs-only explanations
-│   │   │   ├── verifier.ts     # Check if user explanation is real
-│   │   │   ├── antiCheat.ts    # Detect AI-generated code
-│   │   │   ├── streak.ts       # Track streaks from notes/ metadata
-│   │   │   └── motivation.ts   # Burnout detection + nudges
-│   │   ├── routes/
-│   │   │   ├── scan.ts         # POST /api/scan
-│   │   │   ├── explain.ts      # POST /api/explain
-│   │   │   ├── verify.ts       # POST /api/verify
-│   │   │   ├── chat.ts         # POST /api/chat (streaming)
-│   │   │   └── streak.ts       # GET /api/streak
-│   │   ├── lib/
-│   │   │   ├── groq.ts         # Groq API client
-│   │   │   ├── embeddings.ts   # BGE embedding generation
-│   │   │   ├── supabase.ts     # Vector search only (no user data)
-│   │   │   └── fileWriter.ts   # Writes to notes/ folder
-│   │   └── types.ts            # Internal types
-│   └── package.json
-│
-├── frontend/                   # Next.js app (Electron shell)
-│   ├── app/
-│   │   ├── page.tsx            # Floating dashboard
-│   │   └── api/chat/route.ts   # Streaming chat
-│   ├── components/
-│   │   ├── FloatingWindow.tsx  # The GUI frame
-│   │   ├── ScanButton.tsx      # Trigger project scan
-│   │   ├── DocViewer.tsx       # Read solutions.md
-│   │   ├── CodeVerify.tsx      # Phase 2 verification UI
-│   │   ├── StreakCard.tsx      # Streak display
-│   │   └── ChatInterface.tsx   # AI chat
-│   └── package.json
-│
-├── cli/                        # npm package entry
-│   └── bin/
-│       └── jibun.js            # `npx jibun start`
-│
-└── shared/                     # Common types
-    └── src/
-        └── index.ts
+├── bin/
+│   └── jibun.js              # CLI entry point
+├── src/
+│   ├── commands/
+│   │   ├── init.js           # Reads IDEA.md, scaffolds project
+│   │   ├── start.js          # Watches & validates
+│   │   └── hint.js           # Manual "I'm stuck" command
+│   ├── core/
+│   │   ├── parser.js         # Parses IDEA.md
+│   │   ├── planner.js        # Generates INSTRUCTION.md via Groq
+│   │   ├── validator.js      # Checks if step is completed
+│   │   └── watcher.js        # File system watcher
+│   └── utils/
+│       ├── docsResolver.js   # Maps concepts → doc URLs
+│       └── logger.js         # Pretty CLI output
+├── templates/
+│   └── instruction.md.hbs    # Handlebars template for INSTRUCTION.md
+├── package.json
+└── README.md
 ```
 
 ---
-
-### Critical Rules
-
-1. **NO database for user data** — Everything goes to `notes/` folder as markdown
-2. **Hono, NOT Express** for backend
-3. **solutions.md must NEVER contain raw code fixes** — Only conceptual explanation + official doc links
-4. **Anti-cheat must be aggressive** — Pattern matching + AST analysis + explanation quality check
-5. **Streaming responses** — All AI interactions stream in real-time
-6. **LangGraph orchestration** — Scanner → Retriever → Explainer → (user reads) → Verifier → StreakUpdate
-
----
-
-### Example notes/0/solutions.md Output
-
-```markdown
-# Solutions — Session 0
-
-## Error: Hydration mismatch in Next.js
-
-### What's Happening
-Your server-rendered HTML doesn't match what React expects on the client. This usually happens when you use browser-only APIs (like `window`, `document`) during server-side rendering.
-
-### Conceptual Fix
-You need to ensure the component that uses client-only APIs only runs on the client. Next.js provides a way to mark components as client-only.
-
-### Official Docs
-- [Next.js Client Components](https://nextjs.org/docs/app/building-your-application/rendering/client-components)
-- [React Hydration](https://react.dev/reference/react-dom/client/hydrateRoot)
-
-### Related Mistakes
-See [mistakes.md](./mistakes.md#hydration-errors)
-
----
-
-## Error: Unhandled Promise Rejection
-
-### What's Happening
-An async operation failed but you didn't catch the error with `.catch()` or `try/catch`.
-
-### Conceptual Fix
-Always wrap async operations in try/catch blocks or chain `.catch()` to promises.
-
-### Official Docs
-- [MDN: try...catch](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch)
-- [Node.js Error Handling](https://nodejs.org/api/errors.html)
-
-### Related Mistakes  
-See [mistakes.md](./mistakes.md#unhandled-rejections)
-```
-
----
-
-### Example notes/0/mistakes.md Output
-
-```markdown
-# Mistakes — Session 0
-
-## Hydration Errors
-
-**What you did:** Used `window.innerWidth` directly in a component without checking if `window` exists.
-
-**Why it's wrong:** During SSR, `window` is `undefined`. The server renders one thing, the client expects another.
-
-**How to avoid:** Always check `typeof window !== 'undefined'` or use Next.js dynamic imports with `ssr: false`.
-
-**Pattern to watch for:** Any direct browser API usage in components that render on server.
-```
-
----
-
-### Example notes/0/errors.md Output
-
-```markdown
-# Errors Detected — Session 0
-
-| # | Error | File | Line | Status |
-|---|-------|------|------|--------|
-| 1 | Hydration failed | app/page.tsx | 15 | Open |
-| 2 | UnhandledPromiseRejection | api/route.ts | 42 | Open |
-| 3 | Type 'string' not assignable | components/Card.tsx | 8 | Open |
-
-Detected at: 2026-07-20T11:05:00Z
-Project: /home/user/my-next-app
-```
-
----
-
-### Anti-Cheat Detection
-
-The `verifier.ts` agent checks:
-
-```typescript
-// Forbidden patterns that suggest AI copy-paste
-const forbiddenPatterns = [
-  /\/\/ Generated by AI/i,
-  /\/\/ This code was generated/i,
-  /Here is the (fixed|correct|updated) code/i,
-  /```(?:typescript|javascript|tsx|jsx)\n\s*\/\/ Solution/i,
-];
-
-// AST-based checks
-function detectAICode(code: string): number {
-  let score = 0;
-  if (hasPerfectErrorHandling(code)) score += 20; // Too perfect for beginner
-  if (hasGenericVariableNames(code)) score += 15;  // data, result, temp
-  if (hasNoComments(code)) score += 10;            // AI often skips comments
-  if (hasAdvancedPatterns(code)) score += 25;      // Patterns beyond skill level
-  return score; // > 50 = likely AI
-}
-```
-
----
-
-### Build Instructions Needed
-
-Give me step-by-step commands:
-1. `mkdir` commands
-2. `npm install` for each package
-3. File creation order
-4. One file at a time, not all at once
-
----
-
-**That's the full spec.** Ready to build.
+### NEW IDEAS
+1. I dont want UI, all communication can be done through CLI tool, like a separate CLI Must be opened the cd project, then npx jibun start. then All the instruction and commands be given through CLI!
+### Lets build this thing
