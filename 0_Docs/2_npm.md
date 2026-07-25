@@ -1,4 +1,4 @@
-## Publish Checklist — Follow in Order
+## Publish Checklist — Follow in Order(Also npm login, publish, jibun start)
 
 ### 1. Make sure you're in the right folder
 
