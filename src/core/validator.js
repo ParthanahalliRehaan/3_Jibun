@@ -45,7 +45,6 @@ export function validateStep(stepContent, projectPath) {
   const checks = [];
   let allPassed = true;
 
-  // ── File / Directory existence checks ──
   const filePattern = /`([^`]+)`/g;
   let m;
   while ((m = filePattern.exec(validationText)) !== null) {
@@ -54,7 +53,6 @@ export function validateStep(stepContent, projectPath) {
     if (item.startsWith('npm ') || item.includes('&&') || item.includes('||')) continue;
     if (item.includes(' ')) continue;
 
-    // Directory check
     if (item.endsWith('/')) {
       const dirPath = path.join(projectPath, item);
       const exists = fs.existsSync(dirPath) && fs.statSync(dirPath).isDirectory();
@@ -63,11 +61,9 @@ export function validateStep(stepContent, projectPath) {
       continue;
     }
 
-    // File check
     const exactPath = path.join(projectPath, item);
     let exists = fs.existsSync(exactPath);
 
-    // Fallback: if `src/index.html` isn't found, search for `index.html` anywhere
     if (!exists && item.includes('/')) {
       const basename = path.basename(item);
       exists = findFileByName(projectPath, basename);
@@ -77,7 +73,6 @@ export function validateStep(stepContent, projectPath) {
     if (!exists) allPassed = false;
   }
 
-  // ── "is used" checks ──
   const usedPattern = /`([^`]+)`\s+is\s+used/g;
   while ((m = usedPattern.exec(validationText)) !== null) {
     const term = m[1];
@@ -119,7 +114,7 @@ function findFileByName(dir, filename, exclude = ['node_modules', '.jibun', '.gi
         return true;
       }
     }
-  } catch { /* ignore permission errors */ }
+  } catch { }
   return false;
 }
 
@@ -132,7 +127,7 @@ function searchInProject(projectPath, term) {
         if (content.includes(term)) return true;
       }
     }
-  } catch { /* ignore */ }
+  } catch { }
   return false;
 }
 
@@ -150,6 +145,6 @@ function getAllFiles(dir, exclude) {
         results.push(fullPath);
       }
     }
-  } catch { /* ignore */ }
+  } catch { }
   return results;
 }

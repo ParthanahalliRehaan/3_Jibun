@@ -1,10 +1,13 @@
 {
   "name": "3_jibun",
   "version": "1.0.0",
-  "description": "Jibun is an AI coding companion that catches coding errors and explains them without giving raw solutions.",
+  "description": "Senior Dev Learning Companion CLI!",
   "main": "index.js",
   "bin": {
     "jibun": "./bin/jibun.js"
+  },
+  "scripts": {
+    "start": "node bin/jibun.js"
   },
   "engines": {
     "node": ">=18.0.0"
@@ -13,7 +16,7 @@
     "type": "git",
     "url": "git@github-not-account:ParthanahalliRehaan/3_Jibun.git"
   },
-  "author": "Parthanahalli Rehaan",
+  "author": "parthanahallirehaan",
   "license": "MIT",
   "type": "module",
   "dependencies": {

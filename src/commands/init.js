@@ -11,7 +11,7 @@ export default async function init() {
   if (!fs.existsSync(ideaPath)) {
     logger.error('IDEA.md not found in this directory.');
     logger.info('Create an IDEA.md file describing your project idea.');
-    logger.hint('Try: echo "# My Project\\n\\nI want to build a todo app." > IDEA.md');
+    logger.hint('Try: echo "# My Project\n\nI want to build a todo app." > IDEA.md');
     return;
   }
 

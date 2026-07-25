@@ -1,0 +1,42 @@
+# {{projectTitle}}
+
+{{overview}}
+
+## Folder Structure
+
+{{folderStructure}}
+
+## Tech Stack
+
+{{#each techStack}}
+- {{this}}
+{{/each}}
+
+## Build Roadmap
+
+{{#each steps}}
+### Step {{number}}: {{title}}
+
+**What?**  
+{{what}}
+
+**Why?**  
+{{why}}
+
+**How?**  
+{{#each how}}
+- {{this}}
+{{/each}}
+
+**Validation:**  
+Jibun checks for: {{validation}}
+
+---
+
+{{/each}}
+
+## Notes
+
+- Do not skip steps. Each one builds on the last.
+- If you delete a file from a completed step, Jibun will warn you about the regression.
+- Run `jibun hint` anytime you are stuck.
