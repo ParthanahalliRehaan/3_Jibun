@@ -43,10 +43,10 @@
 │  INSTALL                                                               │
 ├────────────────────────────────────────────────────────────────────────┤
 │                                                                        │
-│   npm install -g 3_jibun                                               │
+│   npm install -g jibun                                                 │
 │                                                                        │
 │   # Or use without installing:                                         │
-│   npx 3_jibun <command>                                                │
+│   npx jibun <command>                                                  │
 │                                                                        │
 └────────────────────────────────────────────────────────────────────────┘
 │   Step 2 — Generate curriculum                                         │
