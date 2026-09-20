@@ -1,151 +1,206 @@
-## Project Overview
-The Real-Time Collaborative Whiteboard project aims to create a web application that allows multiple users to draw on the same canvas in real-time. This project will utilize vanilla JavaScript, HTML, and CSS to achieve the desired functionality. The application will enable users to draw freehand with a mouse, display the drawing to other connected users in real-time, feature a clear-canvas button, and support different colors.
+## Project Overview  
+Build a collaborative whiteboard where users draw freehand on an HTML canvas, pick colors, and clear the board. Drawing actions are sent over a WebSocket connection so every participant sees updates instantly.
 
-## Folder Structure
-```markdown
-project/
-|-- index.html
-|-- styles/
-    |-- style.css
-|-- scripts/
-    |-- main.js
-    |-- socket.js
-    |-- drawing.js
-|-- utils/
-    |-- helpers.js
+### Final Folder Structure
+```
+real-time-whiteboard/
+├─ index.html
+├─ style.css
+├─ src/
+│  ├─ app.js
+│  └─ socket.js
+└─ server/
+   └─ server.js
 ```
 
-## Tech Stack
-The tech stack for this project consists of HTML, CSS, and vanilla JavaScript.
+**Tech stack** – HTML, CSS, vanilla JavaScript, Node.js (for the WebSocket server only, no frameworks).
 
-### Step 1: Setup Project Structure
+---
 
-**What?**  
-Create the basic project structure with the necessary folders and files.
-
-**Why?**  
-We are setting up a clear and organized project structure to ensure that our code is maintainable and easy to navigate. This structure will help us keep our HTML, CSS, and JavaScript files separate and organized.
-
-**How?**  
-- Create `index.html` — the main entry point of the application.
-- Create `styles/style.css` — the stylesheet for the application.
-- Create `scripts/main.js` — the main JavaScript file for the application.
-- Read: [https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web/HTML_basics](https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web/HTML_basics).
-
-**Validation:**  
-Jibun checks for: `index.html` exists && `styles/style.css` exists && `scripts/main.js` exists.
-
-### Step 2: Create Canvas Element
+### Step 1: Project Scaffold  
 
 **What?**  
-Add a canvas element to the HTML file.
+Create the root folder and the basic files needed for the client and server.
 
 **Why?**  
-We are creating a canvas element to provide a drawing surface for the users. This element will be used to capture and display the user's drawings.
+A clear directory layout separates static assets (`index.html`, `style.css`) from application logic (`src/`) and server code (`server/`). This makes the codebase maintainable as the project grows.
 
 **How?**  
-- Create `index.html` — add a canvas element to the HTML file.
-- Create `styles/style.css` — add styles to the canvas element.
-- Read: [https://developer.mozilla.org/en-US/docs/Web/HTML/Element/canvas](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/canvas).
+- Create `real-time-whiteboard/` folder. Inside it, create `index.html`, `style.css`, `src/`, and `server/`.  
+- Inside `src/` add empty `app.js` and `socket.js`.  
+- Inside `server/` add empty `server.js`.  
+- Read: https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web/HTML_basics  
 
 **Validation:**  
-Jibun checks for: `index.html` contains `<canvas>` && `styles/style.css` contains `canvas {`.
+`index.html` exists && `style.css` exists && `src/app.js` exists && `src/socket.js` exists && `server/server.js` exists.  
 
-### Step 3: Get Canvas Context
+---
+
+### Step 2: Basic HTML Layout  
 
 **What?**  
-Get the 2D drawing context of the canvas element.
+Add a `<canvas>` element, a color picker, and a “Clear” button to `index.html`.
 
 **Why?**  
-We are getting the 2D drawing context to access the canvas's drawing functions. This context will be used to draw and manipulate the graphics on the canvas.
+The canvas is the drawing surface; UI controls let users change color and reset the board. Keeping the markup minimal reduces layout reflows and simplifies later scripting.
 
 **How?**  
-- Create `scripts/main.js` — get the canvas element and its 2D drawing context.
-- Read: [https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/getContext](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/getContext).
+- Edit `index.html` to include a `<canvas id="board">`, `<input type="color" id="colorPicker">`, and `<button id="clearBtn">Clear</button`.  
+- Link `style.css` and `src/app.js`.  
+- Read: https://developer.mozilla.org/en-US/docs/Web/HTML/Element/canvas  
 
 **Validation:**  
-Jibun checks for: `scripts/main.js` contains `getContext('2d')`.
+`index.html` exists && contains `<canvas id="board"` && contains `id="colorPicker"` && contains `id="clearBtn"`.
 
-### Step 4: Handle Mouse Events
+---
+
+### Step 3: Canvas Styling  
 
 **What?**  
-Add event listeners to handle mouse events on the canvas.
+Style the canvas to fill most of the viewport and give the controls a clean layout.
 
 **Why?**  
-We are adding event listeners to capture the user's mouse movements and clicks. These events will be used to draw on the canvas.
+Proper sizing ensures drawing coordinates map directly to mouse positions. A simple CSS layout makes the UI intuitive without extra JavaScript calculations.
 
 **How?**  
-- Create `scripts/main.js` — add event listeners for mouse down, move, and up events.
-- Read: [https://developer.mozilla.org/en-US/docs/Web/API/Element/addEventListener](https://developer.mozilla.org/en-US/docs/Web/API/Element/addEventListener).
+- Edit `style.css` to set `#board { border:1px solid #ccc; width:100%; height:80vh; }` and style the picker/button.  
+- Read: https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Flexible_Box_Layout/Basic_Concepts_of_Flexbox  
 
 **Validation:**  
-Jibun checks for: `scripts/main.js` contains `addEventListener('mousedown')` && `addEventListener('mousemove')` && `addEventListener('mouseup')`.
+`style.css` exists && contains `#board` && contains `border:`.
 
-### Step 5: Draw on Canvas
+---
+
+### Step 4: Freehand Drawing Logic  
 
 **What?**  
-Draw on the canvas using the captured mouse events.
+Implement mouse event handling in `src/app.js` to draw lines on the canvas as the user drags.
 
 **Why?**  
-We are drawing on the canvas to provide a visual representation of the user's input. This will allow the user to see their drawings in real-time.
+Capturing `mousedown`, `mousemove`, and `mouseup` lets us translate pointer movement into continuous strokes, the core of a whiteboard.
 
 **How?**  
-- Create `scripts/main.js` — use the canvas context to draw lines and shapes.
-- Read: [https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/lineTo](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/lineTo).
+- In `src/app.js`, obtain the canvas context, listen for the three mouse events, and use `ctx.lineTo` / `ctx.stroke` to render.  
+- Store the current color from `#colorPicker`.  
+- Read: https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Drawing_shapes  
 
 **Validation:**  
-Jibun checks for: `scripts/main.js` contains `lineTo()` && `stroke()`.
+`src/app.js` exists && contains `addEventListener('mousedown'` && contains `getContext('2d')`.
 
-### Step 6: Implement Clear Canvas Button
+---
+
+### Step 5: Simple WebSocket Server  
 
 **What?**  
-Add a button to clear the canvas.
+Create a Node.js WebSocket server that broadcasts any received message to all connected clients.
 
 **Why?**  
-We are adding a clear canvas button to provide a way for the user to reset the canvas. This will allow the user to start drawing again from a blank slate.
+A central hub relays drawing data so every participant stays in sync. Using the lightweight `ws` library avoids any framework overhead.
 
 **How?**  
-- Create `index.html` — add a button element to the HTML file.
-- Create `scripts/main.js` — add an event listener to the button to clear the canvas.
-- Read: [https://developer.mozilla.org/en-US/docs/Web/API/HTMLButtonElement](https://developer.mozilla.org/en-US/docs/Web/API/HTMLButtonElement).
+- Run `npm init -y` in the project root (optional but creates `package.json`).  
+- Install the WebSocket library: `npm install ws`.  
+- In `server/server.js`, import `ws`, create a `WebSocket.Server` listening on port 8080, and on each connection forward incoming messages to all other sockets.  
+- Read: https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API/Writing_WebSocket_servers  
 
 **Validation:**  
-Jibun checks for: `index.html` contains `<button>` && `scripts/main.js` contains `addEventListener('click')` to clear the canvas.
+`server/server.js` exists && contains `new WebSocket.Server` && contains `ws.on('message'` && `node_modules/ws` folder exists.
 
-### Step 7: Implement Color Selection
+---
+
+### Step 6: Client‑Side WebSocket Connection  
 
 **What?**  
-Add a color selection feature to the application.
+Open a WebSocket from the browser and expose a `send` function in `src/socket.js`.
 
 **Why?**  
-We are adding a color selection feature to provide the user with more options for their drawings. This will allow the user to choose from a variety of colors and add more depth to their creations.
+Encapsulating the socket logic separates networking from drawing code, making each module easier to test and evolve.
 
 **How?**  
-- Create `index.html` — add a color input element to the HTML file.
-- Create `scripts/main.js` — add an event listener to the color input to update the canvas context's stroke color.
-- Read: [https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/color](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/color).
+- In `src/socket.js`, instantiate `new WebSocket('ws://localhost:8080')`.  
+- Export a `broadcast(data)` function that stringifies `data` and calls `socket.send`.  
+- Listen for `socket.onmessage` and dispatch a custom event (e.g., `draw`) with the parsed payload.  
+- Read: https://developer.mozilla.org/en-US/docs/Web/API/WebSocket  
 
 **Validation:**  
-Jibun checks for: `index.html` contains `<input type="color">` && `scripts/main.js` contains `addEventListener('input')` to update the stroke color.
+`src/socket.js` exists && contains `new WebSocket('ws://localhost:8080'` && contains `socket.send(` && contains `socket.onmessage`.
 
-### Step 8: Implement Real-Time Collaboration
+---
+
+### Step 7: Emit Local Strokes  
 
 **What?**  
-Add real-time collaboration features to the application using WebSockets.
+Modify `src/app.js` to send each drawn segment (start x,y, end x,y, color) through the WebSocket.
 
 **Why?**  
-We are adding real-time collaboration features to provide a way for multiple users to draw on the same canvas simultaneously. This will allow users to collaborate and work together in real-time.
+Transmitting only the minimal segment data keeps bandwidth low and ensures other clients can reconstruct the exact stroke.
 
 **How?**  
-- Create `scripts/socket.js` — establish a WebSocket connection to a server.
-- Create `scripts/main.js` — send and receive drawing data over the WebSocket connection.
-- Read: [https://developer.mozilla.org/en-US/docs/Web/API/WebSocket](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket).
+- Import `broadcast` from `src/socket.js`.  
+- Inside the `mousemove` handler, after drawing locally, call `broadcast({type:'stroke', from:{x,y}, to:{x2,y2}, color})`.  
+- Read: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/lineTo  
 
 **Validation:**  
-Jibun checks for: `scripts/socket.js` exists && `scripts/main.js` contains `WebSocket` && `send()` && `onmessage`.
+`src/app.js` exists && contains `broadcast(` && contains `'stroke'`.
 
-## Next Steps
-To further extend this project, consider the following steps:
-1. Implement user authentication to track who is drawing and provide a way to save and load drawings.
-2. Add more features to the drawing tools, such as line width and shape selection.
-3. Optimize the application for performance and scalability to support a large number of users.
+---
+
+### Step 8: Render Remote Strokes  
+
+**What?**  
+Listen for the custom `draw` event (or directly for WebSocket messages) and replay incoming strokes on the canvas.
+
+**Why?**  
+Applying remote strokes keeps every participant’s view identical, achieving real‑time collaboration.
+
+**How?**  
+- In `src/app.js`, add a listener for the event emitted by `socket.js`.  
+- When a `stroke` payload arrives, use the same canvas context to draw the segment with the supplied color.  
+- Read: https://developer.mozilla.org/en-US/docs/Web/API/CustomEvent  
+
+**Validation:**  
+`src/app.js` exists && contains `addEventListener('draw'` && contains `if (msg.type === 'stroke')`.
+
+---
+
+### Step 9: Clear‑Canvas Synchronization  
+
+**What?**  
+Make the “Clear” button erase the local canvas and broadcast a `clear` command to all peers.
+
+**Why?**  
+All users must see the same empty board; broadcasting a single command guarantees consistency without each client guessing when to clear.
+
+**How?**  
+- In `src/app.js`, attach a click listener to `#clearBtn` that calls `ctx.clearRect` and then `broadcast({type:'clear'})`.  
+- Extend the remote‑stroke listener to handle `type:'clear'` by clearing the canvas.  
+- Read: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/clearRect  
+
+**Validation:**  
+`src/app.js` exists && contains `broadcast({type:'clear'}` && contains `if (msg.type === 'clear')`.
+
+---
+
+### Step 10: Color Picker Integration  
+
+**What?**  
+Ensure the selected color travels with each stroke and updates the UI when a remote user draws in a different hue.
+
+**Why?**  
+Color is part of the drawing state; transmitting it preserves the visual intent of each participant.
+
+**How?**  
+- In `src/app.js`, read `#colorPicker.value` whenever a new stroke starts and include it in the broadcast payload.  
+- When rendering remote strokes, set `ctx.strokeStyle` to the received `color`.  
+- Read: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/strokeStyle  
+
+**Validation:**  
+`src/app.js` exists && contains `strokeStyle = msg.color` && contains `colorPicker.value`.
+
+---
+
+## Next Steps  
+
+1. **Persist Sessions** – Add a simple in‑memory store on the server to replay existing strokes to newcomers.  
+2. **Undo/Redo Stack** – Record each stroke locally and allow users to revert their last action, broadcasting undo events.  
+3. **Touch Support** – Extend the drawing handlers to work with `pointer` events so tablets and phones can join the whiteboard.  
